@@ -1,41 +1,61 @@
 WITH team_games AS (
     SELECT
-        asa_game_id
-        , season
-        , matchday
-        , date_time_utc
-        , status
-        , asa_home_team_id AS asa_team_id
-        , asa_away_team_id AS asa_opp_team_id
+        games.asa_game_id
+        , games.season
+        , games.matchday
+        , games.date_time_utc
+        , games.status
+        , games.asa_home_team_id AS asa_team_id
+        , games.asa_away_team_id AS asa_opp_team_id
         , TRUE AS is_home
-        , home_score AS goals_for
-        , away_score AS goals_against
-        , expanded_minutes
-        , knockout_game
-        , extra_time
-        , penalties
-        , home_penalties AS penalties_for
-        , away_penalties AS penalties_against
-    FROM {{ ref('stg_asa_games') }}
+        , games.home_score AS goals_for
+        , games.away_score AS goals_against
+        , xgoals.home_xpoints AS xpoints_for
+        , xgoals.away_xpoints AS xpoints_against
+        , xgoals.home_player_xg AS player_xg_for
+        , xgoals.away_player_xg AS player_xg_against
+        , xgoals.home_team_xg AS team_xg_for
+        , xgoals.away_team_xg AS team_xg_against
+        , games.expanded_minutes
+        , games.knockout_game
+        , games.extra_time
+        , games.penalties
+        , games.home_penalties AS penalties_for
+        , games.away_penalties AS penalties_against
+    FROM {{ ref('stg_asa_games') }} AS games
+    LEFT JOIN {{ ref('stg_asa_game_xgoals') }} AS xgoals
+        ON
+            games.asa_game_id = xgoals.asa_game_id
+            AND games.asa_home_team_id = xgoals.asa_home_team_id
     UNION ALL
     SELECT
-        asa_game_id
-        , season
-        , matchday
-        , date_time_utc
-        , status
-        , asa_away_team_id AS asa_team_id
-        , asa_home_team_id AS asa_opp_team_id
+        games.asa_game_id
+        , games.season
+        , games.matchday
+        , games.date_time_utc
+        , games.status
+        , games.asa_away_team_id AS asa_team_id
+        , games.asa_home_team_id AS asa_opp_team_id
         , FALSE AS is_home
-        , away_score AS goals_for
-        , home_score AS goals_against
-        , expanded_minutes
-        , knockout_game
-        , extra_time
-        , penalties
-        , away_penalties AS penalties_for
-        , home_penalties AS penalties_against
-    FROM {{ ref('stg_asa_games') }}
+        , games.away_score AS goals_for
+        , games.home_score AS goals_against
+        , xgoals.away_xpoints AS xpoints_for
+        , xgoals.home_xpoints AS xpoints_against
+        , xgoals.away_player_xg AS player_xg_for
+        , xgoals.home_player_xg AS player_xg_against
+        , xgoals.away_team_xg AS team_xg_for
+        , xgoals.home_team_xg AS team_xg_against
+        , games.expanded_minutes
+        , games.knockout_game
+        , games.extra_time
+        , games.penalties
+        , games.away_penalties AS penalties_for
+        , games.home_penalties AS penalties_against
+    FROM {{ ref('stg_asa_games') }} AS games
+    LEFT JOIN {{ ref('stg_asa_game_xgoals') }} AS xgoals
+        ON
+            games.asa_game_id = xgoals.asa_game_id
+            AND games.asa_away_team_id = xgoals.asa_away_team_id
 )
 
 SELECT

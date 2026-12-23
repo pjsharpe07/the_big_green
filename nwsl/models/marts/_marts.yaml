@@ -205,6 +205,44 @@ models:
           when penalties is true; a few non-shootout games show 0 rather
           than null.
 
+      # xgoals: from ASA's game xgoals table. Every game has a row.
+      - name: home_xpoints
+        description: >
+          Expected league points for the home team, from ASA's simulation of
+          the game using its team xG model. Ranges 0-3, and home_xpoints +
+          away_xpoints is between 2 and 3. Knockout games show 0 for both
+          teams, so treat those as null rather than zero.
+
+      - name: away_xpoints
+        description: >
+          Expected league points for the away team. Same caveats as
+          home_xpoints, including 0 for both teams in knockout games.
+
+      - name: home_player_xg
+        description: >
+          Home team's expected goals as the plain sum of every shot's xG (ASA's
+          "player xG"). Follow-up shots in one attack each add their full xG,
+          so a scramble can total more than one goal. Use this for
+          shot-volume questions; use home_team_xg for team quality.
+
+      - name: away_player_xg
+        description: >
+          Away team's expected goals as the plain sum of every shot's xG (ASA's
+          "player xG"). Same caveats as home_player_xg.
+
+      - name: home_team_xg
+        description: >
+          Home team's expected goals with each attacking sequence capped at
+          one goal (ASA's "team xG"). Rebounds and follow-ups in one sequence
+          don't double count, so this is always less than or equal to
+          home_player_xg (usually a few hundredths lower). Use this to judge
+          how well the team played.
+
+      - name: away_team_xg
+        description: >
+          Away team's expected goals with each attacking sequence capped at
+          one goal (ASA's "team xG"). Same caveats as home_team_xg.
+
       - name: home_result
         description: >
           Home team's result from the score: 'W', 'D' or 'L'. A shootout game

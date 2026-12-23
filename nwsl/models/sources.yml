@@ -17,6 +17,12 @@ sources:
               - unique
 
       - name: game_xgoals
+        columns:
+          - name: game_id
+            data_tests:
+              - unique
+              - not_null
+        
       # entities
       - name: teams
       - name: players

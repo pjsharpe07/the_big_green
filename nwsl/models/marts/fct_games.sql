@@ -24,6 +24,14 @@ SELECT
     , g.home_penalties
     , g.away_penalties
 
+    -- xgoals
+    , home.xpoints_for AS home_xpoints
+    , away.xpoints_for AS away_xpoints
+    , home.player_xg_for AS home_player_xg
+    , away.player_xg_for AS away_player_xg
+    , home.team_xg_for AS home_team_xg
+    , away.team_xg_for AS away_team_xg
+
     -- result / points (from int_team_games)
     , home.result AS home_result
     , away.result AS away_result
