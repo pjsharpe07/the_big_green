@@ -27,6 +27,7 @@ target-version = ["py310"]
 
 [dependency-groups]
 dev = [
-    "black>=26.10.1",
-    "sqlglot>=30.41.0",
+    "black==26.10.1",
+    "sqlglot==30.41.0",
+    "sqlfluff-templater-dbt==4.6.1"
 ]

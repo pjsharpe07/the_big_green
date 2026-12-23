@@ -1,0 +1,40 @@
+name: sqlfluff
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sqlfluff-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlfluff:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nwsl
+    env:
+      # The dbt templater compiles the project, which opens a DuckDB connection.
+      # No data needed: point it at an empty file (../data/ doesn't exist here).
+      NWSL_DUCKDB_PATH: ci.duckdb
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Install dbt packages
+        run: uv run dbt deps
+
+      # Rules and style live in nwsl/.sqlfluff; ignores in nwsl/.sqlfluffignore.
+      - name: Lint SQL
+        run: uv run sqlfluff lint models tests --format github-annotation-native
