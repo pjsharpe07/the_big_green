@@ -26,4 +26,12 @@ models:
         data_tests:
           - unique
           - not_null
-          
+
+  - name: stg_asa_game_xgoals
+    description: Staging xgoal data for each game
+    columns:
+      - name: asa_game_id
+        description: ASA Game ID
+        data_tests:
+          - unique
+          - not_null
