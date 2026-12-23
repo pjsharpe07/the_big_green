@@ -6,7 +6,12 @@ Terms: if you publish or share anything based on this data, credit StatsBomb
 as the data source and use their logo (see the repo README).
 """
 
-from ingestion_utils import raw_file_path_exists, create_raw_file_path, REPO_DIR, DB_PATH
+from ingestion_utils import (
+    raw_file_path_exists,
+    create_raw_file_path,
+    REPO_DIR,
+    DB_PATH,
+)
 import subprocess
 from pathlib import Path
 import shutil
@@ -29,7 +34,6 @@ SB_TABLES = [
     ("events", "events/*.json", True),
     ("three_sixty", "three-sixty/*.json", False),
 ]
-
 
 
 def _execute_git_command(*args: str, cwd: Path | None = None) -> None:
@@ -58,23 +62,36 @@ def download_statsbomb_git_repo() -> Path:
         _execute_git_command("fetch", "--depth", "1", "origin", BRANCH, cwd=target_dir)
         # This folder is a read-only mirror, so a hard reset is safe.
         _execute_git_command("reset", "--hard", "FETCH_HEAD", cwd=target_dir)
-    
+
     else:
         print(f"Cloning {SB_REPO_URL} into {target_dir} (this can take a while...)")
-        _execute_git_command("clone", "--depth", "1", "--branch", BRANCH, SB_REPO_URL, str(target_dir))
+        _execute_git_command(
+            "clone", "--depth", "1", "--branch", BRANCH, SB_REPO_URL, str(target_dir)
+        )
 
-    
     sb_data_dir = os.path.join(target_dir, "data")
-    event_files = [file for file in os.listdir(os.path.join(sb_data_dir, "events")) if file.endswith(".json")]
-    lineup_files = [file for file in os.listdir(os.path.join(sb_data_dir, "lineups")) if file.endswith(".json")]
-    three_sixty_files = [file for file in os.listdir(os.path.join(sb_data_dir, "three-sixty")) if file.endswith(".json")]
+    event_files = [
+        file
+        for file in os.listdir(os.path.join(sb_data_dir, "events"))
+        if file.endswith(".json")
+    ]
+    lineup_files = [
+        file
+        for file in os.listdir(os.path.join(sb_data_dir, "lineups"))
+        if file.endswith(".json")
+    ]
+    three_sixty_files = [
+        file
+        for file in os.listdir(os.path.join(sb_data_dir, "three-sixty"))
+        if file.endswith(".json")
+    ]
     print(
         f"Done. We have {len(event_files):,} event files, {len(lineup_files):,} lineup files, {len(three_sixty_files):,} '360' files",
     )
     return Path(sb_data_dir)
 
 
-def load_statsbomb_into_duckdb(sb_data_dir : Path):
+def load_statsbomb_into_duckdb(sb_data_dir: Path):
 
     if not (sb_data_dir / "competitions.json").exists():
         raise FileNotFoundError(
@@ -83,7 +100,9 @@ def load_statsbomb_into_duckdb(sb_data_dir : Path):
 
     con = duckdb.connect(DB_PATH)
 
-    con.execute("SET preserve_insertion_order = false")  # lowers memory use on big loads
+    con.execute(
+        "SET preserve_insertion_order = false"
+    )  # lowers memory use on big loads
     con.execute(f"CREATE SCHEMA IF NOT EXISTS {SB_SCHEMA}")
 
     for table, pattern, per_match in SB_TABLES:
@@ -98,8 +117,7 @@ def load_statsbomb_into_duckdb(sb_data_dir : Path):
             #     con, f"{SB_SCHEMA}.{table}", files, match_id_from_filename=True
             # )
         else:
-            con.execute(
-                f"""
+            con.execute(f"""
                 CREATE OR REPLACE TABLE {SB_SCHEMA}.{table} AS
                 SELECT *, filename
                 FROM read_json(
@@ -108,14 +126,14 @@ def load_statsbomb_into_duckdb(sb_data_dir : Path):
                     sample_size = -1,
                     maximum_sample_files = -1
                 )
-                """
-            )
+                """)
 
-            table_count = con.execute(f"SELECT COUNT(*) FROM {SB_SCHEMA}.{table}").fetchone()[0]
+            table_count = con.execute(
+                f"SELECT COUNT(*) FROM {SB_SCHEMA}.{table}"
+            ).fetchone()[0]
             print(f"Finished creating {SB_SCHEMA}.{table} with count: {table_count:,} ")
 
     con.close()
-
 
 
 def run_statsbomb_download() -> None:

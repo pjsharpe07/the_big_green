@@ -1,5 +1,5 @@
-select 
-      asa_player_id
+SELECT
+    asa_player_id
     , seasons
     , player_name
     , nationality
@@ -12,4 +12,4 @@ select
     , height_in
     , height_total_in
     , competition
-from {{ ref('int_players') }}
+FROM {{ ref('int_players') }}

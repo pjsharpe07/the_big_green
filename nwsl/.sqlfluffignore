@@ -1,0 +1,5 @@
+target/
+dbt_packages/
+logs/
+# macros aren't dbt nodes, so the dbt templater can't render them on their own
+macros/
