@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "soccer_data"
+name = "the_big_green"
 version = "0.1.0"
 description = "Ingest open source soccer data into DuckDB"
 requires-python = ">=3.12"
