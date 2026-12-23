@@ -1,7 +1,7 @@
 -- one row per game. Game attributes come from staging; result/points come from
 -- int_team_games so the points rules live in one place.
-select
-      g.asa_game_id
+SELECT
+    g.asa_game_id
     , g.season
     , g.matchday
     , g.date_time_utc
@@ -40,12 +40,14 @@ select
 
 FROM {{ ref('stg_asa_games') }} AS g
 INNER JOIN {{ ref('int_team_games') }} AS home
-    ON home.asa_game_id = g.asa_game_id
-    AND home.is_home
+    ON
+        g.asa_game_id = home.asa_game_id
+        AND home.is_home
 INNER JOIN {{ ref('int_team_games') }} AS away
-    ON away.asa_game_id = g.asa_game_id
-    AND NOT away.is_home
-LEFT JOIN  {{ ref('dim_teams') }} AS home_team
+    ON
+        g.asa_game_id = away.asa_game_id
+        AND NOT away.is_home
+LEFT JOIN {{ ref('dim_teams') }} AS home_team
     ON g.asa_home_team_id = home_team.asa_team_id
 LEFT JOIN {{ ref('dim_teams') }} AS away_team
     ON g.asa_away_team_id = away_team.asa_team_id
