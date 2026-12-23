@@ -10,5 +10,6 @@ select
     , birth_date
     , height_ft
     , height_in
+    , height_total_in
     , competition
 from {{ ref('int_players') }}

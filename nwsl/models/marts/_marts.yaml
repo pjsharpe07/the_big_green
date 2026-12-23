@@ -58,7 +58,14 @@ models:
       - name: height_in
         description: >
           Inches part of the player's height (0-11), on top of height_ft.
-          Not total height in inches. Null when unknown.
+          Not total height in inches; use height_total_in for that. Null when
+          unknown.
+
+      - name: height_total_in
+        description: >
+          Player's total height in inches (height_ft * 12 + height_in), e.g.
+          5 ft 7 in = 67. Use this for comparisons and modeling. Null when
+          unknown.
 
       - name: competition
         description: Competition the player record comes from. Always 'nwsl'.

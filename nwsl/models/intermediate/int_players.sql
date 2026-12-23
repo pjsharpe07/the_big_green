@@ -10,6 +10,7 @@ SELECT
 	, birth_date
 	, height_ft
 	, height_in
+	, height_ft * 12 + height_in AS height_total_in
 	, competition
 	, CASE json_type(season_name::JSON)
 		WHEN 'ARRAY'   THEN from_json(season_name::JSON, '["INTEGER"]')       -- ["2023","2024"] -> [2023, 2024]
