@@ -1465,6 +1465,7 @@ dev = [
 [package.dev-dependencies]
 dev = [
     { name = "black" },
+    { name = "sqlglot" },
 ]
 
 [package.metadata]
@@ -1477,7 +1478,10 @@ requires-dist = [
 provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "black", specifier = ">=26.10.1" }]
+dev = [
+    { name = "black", specifier = ">=26.10.1" },
+    { name = "sqlglot", specifier = ">=30.41.0" },
+]
 
 [[package]]
 name = "typing-extensions"
