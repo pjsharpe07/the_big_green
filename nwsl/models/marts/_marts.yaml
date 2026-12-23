@@ -1,13 +1,67 @@
 models:
 
   - name: dim_players
-    description: One row per player
+    description: >
+      One row per NWSL player from American Soccer Analysis (ASA), with
+      biographical details, positions, and the seasons they appeared in.
     columns:
       - name: asa_player_id
-        description: ASA Player id
+        description: ASA's unique identifier for the player. Primary key.
         data_tests:
           - unique
           - not_null
+
+      - name: seasons
+        description: >
+          List of NWSL seasons (integer years, e.g. [2023, 2024]) the player
+          has data for in ASA. An empty list means the player has no recorded
+          seasons; those players also have no positions.
+
+      - name: player_name
+        description: Player's full name as listed by ASA.
+
+      - name: nationality
+        description: Player's country of nationality (e.g. USA, Brazil). Occasionally null.
+
+      - name: primary_general_position
+        description: >
+          Player's main position at a detailed level: GK (goalkeeper),
+          CB (center back), FB (fullback), DM (defensive mid), CM (central mid),
+          AM (attacking mid), W (winger), ST (striker). Null for players with
+          no recorded seasons.
+
+      - name: secondary_general_position
+        description: >
+          Player's second most common position, using the same codes as
+          primary_general_position. Null for most players (only one position
+          recorded).
+
+      - name: primary_broad_position
+        description: >
+          Player's main position group: GK (goalkeeper), DF (defender),
+          MF (midfielder), FW (forward). Wingers (W) can be either MF or FW.
+          Null for players with no recorded seasons.
+
+      - name: secondary_broad_position
+        description: >
+          Player's second most common position group, using the same codes as
+          primary_broad_position. Null for most players.
+
+      - name: birth_date
+        description: Player's date of birth. Null when unknown.
+
+      - name: height_ft
+        description: >
+          Feet part of the player's height. Combine with height_in, e.g.
+          5 ft 7 in = height_ft 5, height_in 7. Null when unknown.
+
+      - name: height_in
+        description: >
+          Inches part of the player's height (0-11), on top of height_ft.
+          Not total height in inches. Null when unknown.
+
+      - name: competition
+        description: Competition the player record comes from. Always 'nwsl'.
 
   - name: dim_teams
     description: One row per team
@@ -25,19 +79,23 @@ models:
       - dbt_utils.equal_rowcount:
           arguments:
             compare_model: ref('stg_asa_games')
+
     columns:
       - name: asa_game_id
         description: ASA Game ID
         data_tests:
           - unique
           - not_null
+
       # left joins to dim_teams: a null name means a team id missing from teams
       - name: home_team_name
         data_tests:
           - not_null
+
       - name: away_team_name
         data_tests:
           - not_null
+
       - name: home_points
         data_tests:
           - accepted_values:
