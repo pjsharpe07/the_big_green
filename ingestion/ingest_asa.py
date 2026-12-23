@@ -15,7 +15,12 @@ import duckdb
 import polars as pl
 from itscalledsoccer.client import AmericanSoccerAnalysis
 
-from ingestion_utils import raw_file_path_exists, create_raw_file_path, REPO_DIR, DB_PATH
+from ingestion_utils import (
+    raw_file_path_exists,
+    create_raw_file_path,
+    REPO_DIR,
+    DB_PATH,
+)
 
 ASA_SCHEMA = "asa"
 ASA_RAW_DIR = Path(os.path.join(REPO_DIR, "data", "raw", "asa"))
@@ -50,7 +55,12 @@ ASA_STAT_TABLES: list[tuple[str, str, dict, list[str]]] = [
     ("team_goals_added", "get_team_goals_added", TEAM_SPLITS, LEAGUES),
     # salaries (MLS only)
     ("player_salaries", "get_player_salaries", {}, SALARY_LEAGUES),
-    ("team_salaries", "get_team_salaries", {"split_by_teams": True, "split_by_seasons": True}, SALARY_LEAGUES),
+    (
+        "team_salaries",
+        "get_team_salaries",
+        {"split_by_teams": True, "split_by_seasons": True},
+        SALARY_LEAGUES,
+    ),
     # games / schedule
     ("games", "get_games", {}, LEAGUES),
 ]
@@ -83,16 +93,30 @@ def _make_duckdb_safe(df: pl.DataFrame) -> pl.DataFrame:
     for c in object_cols:
         values = df.get_column(c).to_list()
         non_null = [v for v in values if v is not None]
-        if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in non_null):
-            fixed.append(pl.Series(c, [None if v is None else float(v) for v in values], dtype=pl.Float64))
+        if all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) for v in non_null
+        ):
+            fixed.append(
+                pl.Series(
+                    c,
+                    [None if v is None else float(v) for v in values],
+                    dtype=pl.Float64,
+                )
+            )
         else:
             fixed.append(
-                pl.Series(c, [None if v is None else json.dumps(v, default=str) for v in values], dtype=pl.String)
+                pl.Series(
+                    c,
+                    [None if v is None else json.dumps(v, default=str) for v in values],
+                    dtype=pl.String,
+                )
             )
     return df.with_columns(fixed)
 
 
-def _fetch_per_league(fetch: Callable[..., pl.DataFrame], leagues: list[str], **kwargs) -> pl.DataFrame:
+def _fetch_per_league(
+    fetch: Callable[..., pl.DataFrame], leagues: list[str], **kwargs
+) -> pl.DataFrame:
     frames = []
     for league in leagues:
         try:
@@ -108,7 +132,7 @@ def _fetch_per_league(fetch: Callable[..., pl.DataFrame], leagues: list[str], **
         df = _make_duckdb_safe(df)
         frames.append(df.with_columns(pl.lit(league).alias("competition")))
         print(f"  {league}: {df.height:,} rows")
-    
+
     return pl.concat(frames, how="diagonal_relaxed") if frames else pl.DataFrame()
 
 
@@ -144,21 +168,23 @@ def download_asa_data() -> Path:
 def load_asa_into_duckdb(asa_raw_dir: Path) -> None:
     files = sorted(asa_raw_dir.glob("*.parquet"))
     if not files:
-        raise FileNotFoundError(f"No ASA parquet files found in {asa_raw_dir}. Exiting....")
+        raise FileNotFoundError(
+            f"No ASA parquet files found in {asa_raw_dir}. Exiting...."
+        )
 
     con = duckdb.connect(DB_PATH)
     con.execute(f"CREATE SCHEMA IF NOT EXISTS {ASA_SCHEMA}")
 
     for file in files:
         table = file.stem
-        con.execute(
-            f"""
+        con.execute(f"""
             CREATE OR REPLACE TABLE {ASA_SCHEMA}.{table} AS
             SELECT *, current_timestamp AS _loaded_at
             FROM read_parquet('{file.as_posix()}')
-            """
-        )
-        table_count = con.execute(f"SELECT COUNT(*) FROM {ASA_SCHEMA}.{table}").fetchone()[0]
+            """)
+        table_count = con.execute(
+            f"SELECT COUNT(*) FROM {ASA_SCHEMA}.{table}"
+        ).fetchone()[0]
         print(f"Finished creating {ASA_SCHEMA}.{table} with count: {table_count:,}")
 
     con.close()
