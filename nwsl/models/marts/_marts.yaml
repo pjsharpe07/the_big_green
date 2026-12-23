@@ -102,7 +102,13 @@ models:
           each shared by two clubs from different eras.
 
   - name: fct_games
-    description: One row per game, with team names and points for both sides
+    description: >
+      One row per NWSL game from American Soccer Analysis (ASA), in wide
+      format: home and away teams, score, result and points side by side.
+      Covers regular season, playoffs and Challenge Cup games. The 2020
+      season is the Challenge Cup only (no regular season), so leave it out
+      of season-to-season comparisons. Results and points come from
+      int_team_games, so the scoring rules live in one place.
     data_tests:
       # inner joins to int_team_games must not drop or duplicate games
       - dbt_utils.equal_rowcount:
@@ -111,23 +117,141 @@ models:
 
     columns:
       - name: asa_game_id
-        description: ASA Game ID
+        description: ASA's unique identifier for the game. Primary key.
         data_tests:
           - unique
           - not_null
 
+      - name: season
+        description: Season year the game belongs to (e.g. 2024).
+
+      - name: matchday
+        description: >
+          Round number within the season, starting at 1. A one-off Challenge
+          Cup game played before the regular season has matchday 1 as well,
+          so filter on knockout_game when you need regular-season rounds only.
+
+      - name: date_time_utc
+        description: >
+          Kickoff date and time, stored as a timestamp with time zone (UTC).
+          Convert to local time before deriving a local match date.
+
+      - name: status
+        description: >
+          Game status from ASA. 'FullTime' means the game has been played and
+          the score is final. Unplayed games will have null scores, results
+          and points.
+
+      - name: knockout_game
+        description: >
+          True for single-elimination games (playoffs and Challenge Cup
+          knockouts). These can go to extra time and penalties. False for
+          regular-season games and 2020 Challenge Cup group games.
+
+      - name: asa_home_team_id
+        description: ASA id of the home team. Joins to dim_teams.asa_team_id.
+
       # left joins to dim_teams: a null name means a team id missing from teams
       - name: home_team_name
+        description: Home team's full name, from dim_teams (current club name).
         data_tests:
           - not_null
+
+      - name: home_team_abbreviation
+        description: >
+          Home team's short code, from dim_teams. Not unique across eras
+          (e.g. BOS, KC), so don't group by it.
+
+      - name: asa_away_team_id
+        description: ASA id of the away team. Joins to dim_teams.asa_team_id.
 
       - name: away_team_name
+        description: Away team's full name, from dim_teams (current club name).
         data_tests:
           - not_null
 
+      - name: away_team_abbreviation
+        description: >
+          Away team's short code, from dim_teams. Not unique across eras
+          (e.g. BOS, KC), so don't group by it.
+
+      - name: home_score
+        description: >
+          Goals scored by the home team, including extra time but not the
+          penalty shootout. Null if the game hasn't been played.
+
+      - name: away_score
+        description: >
+          Goals scored by the away team, including extra time but not the
+          penalty shootout. Null if the game hasn't been played.
+
+      - name: extra_time
+        description: True if the game went to extra time (knockout games only).
+
+      - name: penalties
+        description: >
+          True if the game was decided by a penalty shootout (knockout games
+          only). Use this flag, not the penalty counts, to find shootouts.
+
+      - name: home_penalties
+        description: >
+          Penalties scored by the home team in the shootout. Only meaningful
+          when penalties is true; a few non-shootout games show 0 rather
+          than null.
+
+      - name: away_penalties
+        description: >
+          Penalties scored by the away team in the shootout. Only meaningful
+          when penalties is true; a few non-shootout games show 0 rather
+          than null.
+
+      - name: home_result
+        description: >
+          Home team's result from the score: 'W', 'D' or 'L'. A shootout game
+          counts as 'D' because the shootout isn't reflected here; check the
+          penalties columns for the winner. Null unless status is 'FullTime'.
+
+      - name: away_result
+        description: >
+          Away team's result from the score: 'W', 'D' or 'L'. Shootout games
+          count as 'D', as with home_result. Null unless status is 'FullTime'.
+
       - name: home_points
+        description: >
+          League points for the home team: 3 for a win, 1 for a draw, 0 for a
+          loss. Calculated for every played game, including knockouts where
+          points don't count, so filter on knockout_game for standings. Null
+          unless status is 'FullTime'.
         data_tests:
           - accepted_values:
               arguments:
                 values: [0, 1, 3]
                 quote: false
+
+      - name: away_points
+        description: >
+          League points for the away team: 3 for a win, 1 for a draw, 0 for a
+          loss. Same caveats as home_points.
+
+      - name: asa_stadium_id
+        description: ASA id of the stadium the game was played at. Rarely null.
+
+      - name: attendance
+        description: >
+          Reported crowd size. 0 means no attendance was reported or no fans
+          were admitted (most of 2020 and many 2021 games), so treat 0 as
+          unknown rather than an empty stadium in averages.
+
+      - name: asa_home_manager_id
+        description: ASA id of the home team's manager for this game. Rarely null.
+
+      - name: asa_away_manager_id
+        description: ASA id of the away team's manager for this game. Rarely null.
+
+      - name: asa_referee_id
+        description: ASA id of the game's center referee.
+
+      - name: expanded_minutes
+        description: >
+          Total minutes played, including stoppage time and any extra time
+          (usually about 95-105; extra-time games run to roughly 120-150).
