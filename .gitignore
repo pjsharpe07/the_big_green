@@ -1,0 +1,30 @@
+# --- data: downloaded or generated, re-created by ingestion/ingest_all.py ---
+data/
+soccer_data.db
+*.db
+*.db.wal
+*.duckdb
+*.duckdb.wal
+
+# --- python / uv ---
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# --- dbt (nwsl/.gitignore covers target/, dbt_packages/, logs/, .env) ---
+logs/
+.user.yml
+
+# --- secrets / local settings ---
+.env
+.env.*
+.claude/settings.local.json
+
+# --- editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,29 @@
+models:
+
+  - name: stg_asa_players
+    description: Staging players entity
+    columns:
+      - name: asa_player_id
+        description: ASA Player id
+        data_tests:
+          - unique
+          - not_null
+          
+  - name: stg_asa_teams
+    description: Staging teams entity
+    columns:
+      - name: asa_team_id
+        description: ASA Team ID
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_asa_games
+    description: Staging games entity. Season from 2016 - present
+    columns:
+      - name: asa_game_id
+        description: ASA Game ID
+        data_tests:
+          - unique
+          - not_null
+          

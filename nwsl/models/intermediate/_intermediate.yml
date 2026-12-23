@@ -1,0 +1,24 @@
+models:
+
+  - name: int_players
+    description: Longer version of players - one row per player
+    columns:
+      - name: asa_player_id
+        description: ASA Player id
+        data_tests:
+          - not_null
+          - unique
+
+  - name: int_team_games
+    description: Longer version of games - one row per team per game
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_game_id
+              - asa_team_id
+    columns:
+      - name: asa_game_id
+        description: ASA Game ID
+        data_tests:
+          - not_null

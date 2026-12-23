@@ -1,0 +1,41 @@
+version: 2
+
+sources:
+  - name: asa
+    description: >
+      American Soccer Analysis tables loaded by ingestion/ingest_asa.py.
+      Every table holds all leagues; filter on competition = var('competition').
+    schema: asa
+    loaded_at_field: _loaded_at
+    tables:
+      # schedule / results
+      - name: games
+        columns:
+          - name: game_id
+            data_tests:
+              - not_null
+              - unique
+
+      - name: game_xgoals
+      # entities
+      - name: teams
+      - name: players
+        columns:
+          - name: player_id
+            data_tests:
+              - not_null
+
+      - name: managers
+      - name: referees
+      - name: stadia
+      # player season x team stats
+      - name: player_xgoals
+      - name: player_xpass
+      - name: player_goals_added
+      - name: goalkeeper_xgoals
+      - name: goalkeeper_goals_added
+      # team season stats
+      - name: team_xgoals
+      - name: team_xpass
+      - name: team_goals_added
+      # player_salaries / team_salaries are MLS-only, so they're left out

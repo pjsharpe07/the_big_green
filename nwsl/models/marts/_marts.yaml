@@ -1,0 +1,46 @@
+models:
+
+  - name: dim_players
+    description: One row per player
+    columns:
+      - name: asa_player_id
+        description: ASA Player id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_teams
+    description: One row per team
+    columns:
+      - name: asa_team_id
+        description: ASA Team ID
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_games
+    description: One row per game, with team names and points for both sides
+    data_tests:
+      # inner joins to int_team_games must not drop or duplicate games
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('stg_asa_games')
+    columns:
+      - name: asa_game_id
+        description: ASA Game ID
+        data_tests:
+          - unique
+          - not_null
+      # left joins to dim_teams: a null name means a team id missing from teams
+      - name: home_team_name
+        data_tests:
+          - not_null
+      - name: away_team_name
+        data_tests:
+          - not_null
+      - name: home_points
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 3]
+                quote: false

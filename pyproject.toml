@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soccer_data"
+version = "0.1.0"
+description = "Ingest open source soccer data into DuckDB"
+requires-python = ">=3.12"
+dependencies = [
+    "dbt-duckdb>=1.12.0",
+    "duckdb==2.0",
+    "itscalledsoccer>=2.4.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "black>=24.0",
+]
+
+[tool.setuptools]
+packages = ["ingestion"]
+
+[tool.black]
+line-length = 88
+target-version = ["py310"]
+
+[dependency-groups]
+dev = [
+    "black>=26.10.1",
+]

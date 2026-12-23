@@ -1,0 +1,8 @@
+nwsl:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # same file the ingestion scripts write to (ingestion/ingestion_utils.py DB_PATH)
+      path: "{{ env_var('NWSL_DUCKDB_PATH', '../data/soccer_data.db') }}"
+      threads: 4

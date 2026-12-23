@@ -1,0 +1,4 @@
+packages:
+  # From dbt Hub (recommended for automatic dependency resolution)
+  - package: dbt-labs/dbt_utils
+    version: 1.4.2

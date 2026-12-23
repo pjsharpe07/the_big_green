@@ -1,0 +1,30 @@
+name: 'nwsl'
+version: '1.0.0'
+profile: 'nwsl'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  # every model in this project is scoped to this ASA competition
+  competition: 'nwsl'
+
+models:
+  nwsl:
+    staging:
+      +schema: nwsl_staging
+      +materialized: view
+    intermediate:
+      +schema: nwsl_intermediate
+      +materialized: view
+    marts:
+      +schema: nwsl_marts
+      +materialized: table
