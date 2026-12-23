@@ -71,13 +71,35 @@ models:
         description: Competition the player record comes from. Always 'nwsl'.
 
   - name: dim_teams
-    description: One row per team
+    description: >
+      One row per NWSL team from American Soccer Analysis (ASA), including
+      folded clubs (e.g. Boston Breakers, FC Kansas City, Western New York
+      Flash). Names are the club's current or final name; ASA doesn't keep
+      name history, so a renamed club appears once under its latest name.
     columns:
       - name: asa_team_id
-        description: ASA Team ID
+        description: ASA's unique identifier for the team. Primary key.
         data_tests:
           - unique
           - not_null
+
+      - name: team_name
+        description: >
+          Team's full name as listed by ASA (e.g. Portland Thorns FC). Unique
+          per team. The current name for active clubs, so older seasons show
+          the club under its present name.
+
+      - name: team_short_name
+        description: >
+          Short display name, usually the city (e.g. Portland, Gotham FC).
+          Not unique: different clubs from the same city share one
+          (Boston, Kansas City). Use asa_team_id or team_name to tell them
+          apart.
+
+      - name: team_abbreviation
+        description: >
+          Short team code (e.g. POR, NJY, LA). Not unique: BOS and KC are
+          each shared by two clubs from different eras.
 
   - name: fct_games
     description: One row per game, with team names and points for both sides
