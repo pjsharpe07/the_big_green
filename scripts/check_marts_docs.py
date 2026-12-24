@@ -6,7 +6,9 @@ models/marts/:
   1. The model has a description.
   2. Every column the model selects is listed in the YAML with a description.
   3. Every column listed in the YAML is still selected by the model.
-  4. At least one column has both `unique` and `not_null` tests (primary key).
+  4. The model has a tested primary key: either one column with `unique` and
+     `not_null` tests, or a `dbt_utils.unique_combination_of_columns` test
+     with `not_null` on every column in the combination.
 
 Selected columns come from parsing the compiled SQL, so no data is needed.
 Marts must list their columns explicitly; `select *` can't be checked.
@@ -39,17 +41,24 @@ def selected_columns(compiled_sql: str) -> list[str]:
     return [n.lower() for n in names]
 
 
-def key_columns(manifest: dict, model_id: str) -> set[str]:
-    """Columns that have both a unique and a not_null test."""
-    tests: dict[str, set[str]] = {}
+def has_primary_key(manifest: dict, model_id: str) -> bool:
+    """True if a unique column, or unique combination of columns, is never null."""
+    unique_keys: list[set[str]] = []
+    not_null: set[str] = set()
     for node in manifest["nodes"].values():
         if node["resource_type"] != "test" or node.get("attached_node") != model_id:
             continue
-        name = (node.get("test_metadata") or {}).get("name")
+        metadata = node.get("test_metadata") or {}
+        name = metadata.get("name")
         column = node.get("column_name")
-        if column and name in ("unique", "not_null"):
-            tests.setdefault(column.lower(), set()).add(name)
-    return {c for c, names in tests.items() if names == {"unique", "not_null"}}
+        if name == "unique" and column:
+            unique_keys.append({column.lower()})
+        elif name == "not_null" and column:
+            not_null.add(column.lower())
+        elif name == "unique_combination_of_columns":
+            columns = metadata.get("kwargs", {}).get("combination_of_columns", [])
+            unique_keys.append({c.lower() for c in columns})
+    return any(key and key <= not_null for key in unique_keys)
 
 
 def check_model(manifest: dict, model_id: str, node: dict) -> list[str]:
@@ -81,8 +90,11 @@ def check_model(manifest: dict, model_id: str, node: dict) -> list[str]:
                     f"column `{col}` is in the YAML but not selected by the model"
                 )
 
-    if not key_columns(manifest, model_id):
-        problems.append("no column has both unique and not_null tests")
+    if not has_primary_key(manifest, model_id):
+        problems.append(
+            "no tested primary key: needs unique + not_null on a column, or "
+            "unique_combination_of_columns with not_null on each of its columns"
+        )
     return problems
 
 
