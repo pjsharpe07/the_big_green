@@ -317,6 +317,8 @@ models:
         description: >
           ASA's unique identifier for the game. Appears twice, once per team;
           unique together with asa_team_id.
+        data_tests:
+          - not_null
 
       - name: season
         description: >
@@ -343,18 +345,26 @@ models:
         description: >
           ASA id of the team this row is about. Joins to
           dim_teams.asa_team_id.
+        data_tests:
+          - not_null
 
       - name: asa_team_name
         description: >
           Full name of the team this row is about (current club name).
+        data_tests:
+          - not_null
 
       - name: asa_opp_team_id
         description: >
           ASA id of the opponent. Joins to dim_teams.asa_team_id.
+        data_tests:
+          - not_null
 
       - name: asa_opp_team_name
         description: >
           Opponent's full name (current club name).
+        data_tests:
+          - not_null
 
       - name: is_home
         description: >
