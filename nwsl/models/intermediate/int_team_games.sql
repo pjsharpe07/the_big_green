@@ -62,12 +62,14 @@ SELECT
     *
     , CASE
         WHEN status <> 'FullTime' THEN NULL
+        WHEN penalties AND penalties_for > penalties_against THEN 'W'
+        WHEN penalties AND penalties_for < penalties_against THEN 'L'
         WHEN goals_for > goals_against THEN 'W'
         WHEN goals_for = goals_against THEN 'D'
         ELSE 'L'
     END AS result
     , CASE
-        WHEN status <> 'FullTime' THEN NULL
+        WHEN status <> 'FullTime' OR knockout_game THEN NULL
         WHEN goals_for > goals_against THEN 3
         WHEN goals_for = goals_against THEN 1
         ELSE 0
