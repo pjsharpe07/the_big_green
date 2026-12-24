@@ -105,9 +105,9 @@ models:
     description: >
       One row per NWSL game from American Soccer Analysis (ASA), in wide
       format: home and away teams, score, result and points side by side.
-      Covers regular season, playoffs and Challenge Cup games. The 2020
-      season is the Challenge Cup only (no regular season), so leave it out
-      of season-to-season comparisons. Results and points come from
+      Covers regular season, playoffs and Challenge Cup games. 2020 had no
+      regular season (only the Challenge Cup and Fall Series), so leave it
+      out of season-to-season comparisons. Results and points come from
       int_team_games, so the scoring rules live in one place.
     data_tests:
       # inner joins to int_team_games must not drop or duplicate games
@@ -127,9 +127,9 @@ models:
 
       - name: matchday
         description: >
-          Round number within the season, starting at 1. A one-off Challenge
-          Cup game played before the regular season has matchday 1 as well,
-          so filter on knockout_game when you need regular-season rounds only.
+          Round number within the competition, starting at 1. Challenge Cup
+          games have their own numbering, so a cup game and a regular-season
+          game in the same season can share a matchday.
 
       - name: date_time_utc
         description: >
@@ -146,7 +146,8 @@ models:
         description: >
           True for single-elimination games (playoffs and Challenge Cup
           knockouts). These can go to extra time and penalties. False for
-          regular-season games and 2020 Challenge Cup group games.
+          regular-season games, 2020-2023 Challenge Cup group games and 2020
+          Fall Series games, so false doesn't always mean regular season.
 
       - name: asa_home_team_id
         description: ASA id of the home team. Joins to dim_teams.asa_team_id.
@@ -245,21 +246,22 @@ models:
 
       - name: home_result
         description: >
-          Home team's result from the score: 'W', 'D' or 'L'. A shootout game
-          counts as 'D' because the shootout isn't reflected here; check the
-          penalties columns for the winner. Null unless status is 'FullTime'.
+          Home team's result: 'W', 'D' or 'L'. Shootout games count as 'W' or
+          'L' based on the shootout, even though the score is level. Null
+          unless status is 'FullTime'.
 
       - name: away_result
         description: >
-          Away team's result from the score: 'W', 'D' or 'L'. Shootout games
-          count as 'D', as with home_result. Null unless status is 'FullTime'.
+          Away team's result: 'W', 'D' or 'L'. Shootout games are handled the
+          same way as in home_result. Null unless status is 'FullTime'.
 
       - name: home_points
         description: >
-          League points for the home team: 3 for a win, 1 for a draw, 0 for a
-          loss. Calculated for every played game, including knockouts where
-          points don't count, so filter on knockout_game for standings. Null
-          unless status is 'FullTime'.
+          Points for the home team: 3 for a win, 1 for a draw, 0 for a loss.
+          Null for knockout games and unless status is 'FullTime'. Challenge
+          Cup group games (2020-2023) and 2020 Fall Series games still get
+          points and aren't flagged, so season totals for 2020-2023 don't
+          match the league standings.
         data_tests:
           - accepted_values:
               arguments:
@@ -268,8 +270,8 @@ models:
 
       - name: away_points
         description: >
-          League points for the away team: 3 for a win, 1 for a draw, 0 for a
-          loss. Same caveats as home_points.
+          Points for the away team: 3 for a win, 1 for a draw, 0 for a loss.
+          Same caveats as home_points.
 
       - name: asa_stadium_id
         description: ASA id of the stadium the game was played at. Rarely null.
@@ -293,3 +295,171 @@ models:
         description: >
           Total minutes played, including stoppage time and any extra time
           (usually about 95-105; extra-time games run to roughly 120-150).
+
+  - name: fct_team_games
+    description: >
+      One row per team per NWSL game, so every game appears twice: once from
+      each team's side. "for" columns belong to asa_team_id and "against"
+      columns to the opponent. Use this for team totals, averages and form;
+      use fct_games for one row per game. Count distinct asa_game_id when
+      counting games across teams. Covers regular season, playoffs and
+      Challenge Cup games. 2020 had no regular season (only the Challenge Cup
+      and Fall Series), so leave it out of season-to-season comparisons.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_game_id
+              - asa_team_id
+
+    columns:
+      - name: asa_game_id
+        description: >
+          ASA's unique identifier for the game. Appears twice, once per team;
+          unique together with asa_team_id.
+        data_tests:
+          - not_null
+
+      - name: season
+        description: >
+          Season year the game belongs to (e.g. 2024).
+
+      - name: matchday
+        description: >
+          Round number within the competition, starting at 1. Challenge Cup
+          games have their own numbering, so a cup game and a regular-season
+          game in the same season can share a matchday.
+
+      - name: date_time_utc
+        description: >
+          Kickoff date and time, stored as a timestamp with time zone (UTC).
+          Convert to local time before deriving a local match date.
+
+      - name: status
+        description: >
+          Game status from ASA. 'FullTime' means the game has been played and
+          the score is final. Unplayed games will have null goals, results
+          and points.
+
+      - name: asa_team_id
+        description: >
+          ASA id of the team this row is about. Joins to
+          dim_teams.asa_team_id.
+        data_tests:
+          - not_null
+
+      - name: asa_team_name
+        description: >
+          Full name of the team this row is about (current club name).
+        data_tests:
+          - not_null
+
+      - name: asa_opp_team_id
+        description: >
+          ASA id of the opponent. Joins to dim_teams.asa_team_id.
+        data_tests:
+          - not_null
+
+      - name: asa_opp_team_name
+        description: >
+          Opponent's full name (current club name).
+        data_tests:
+          - not_null
+
+      - name: is_home
+        description: >
+          True if the team is listed as the home team, false if away. Some
+          games, such as finals, are played at neutral sites but still list
+          a home team.
+
+      - name: goals_for
+        description: >
+          Goals scored by the team, including extra time but not the penalty
+          shootout. Null if the game hasn't been played.
+
+      - name: goals_against
+        description: >
+          Goals scored by the opponent, including extra time but not the
+          penalty shootout. Null if the game hasn't been played.
+
+      - name: xpoints_for
+        description: >
+          Expected points for the team, from ASA's simulation of the game
+          using its team xG model. Ranges 0-3. Knockout games show 0 for both
+          teams, so treat those as null and leave them out when comparing
+          with points.
+
+      - name: xpoints_against
+        description: >
+          Expected points for the opponent. Same caveats as xpoints_for.
+
+      - name: player_xg_for
+        description: >
+          Team's expected goals as the plain sum of every shot's xG (ASA's
+          "player xG"). Follow-up shots in one attack each add their full xG,
+          so a scramble can total more than one goal. Use this for
+          shot-volume questions; use team_xg_for for team quality.
+
+      - name: player_xg_against
+        description: >
+          Opponent's expected goals as the plain sum of every shot's xG
+          (ASA's "player xG"). Same caveats as player_xg_for.
+
+      - name: team_xg_for
+        description: >
+          Team's expected goals with each attacking sequence capped at one
+          goal (ASA's "team xG"), so rebounds and follow-ups don't double
+          count. Always less than or equal to player_xg_for. Use this to
+          judge how well the team played.
+
+      - name: team_xg_against
+        description: >
+          Opponent's expected goals with each attacking sequence capped at
+          one goal (ASA's "team xG"). Use this to judge how well the team
+          defended.
+
+      - name: expanded_minutes
+        description: >
+          Total minutes played, including stoppage time and any extra time
+          (usually about 95-105; extra-time games run to roughly 120-150).
+
+      - name: knockout_game
+        description: >
+          True for single-elimination games (playoffs and Challenge Cup
+          knockouts). These can go to extra time and penalties. False for
+          regular-season games, 2020-2023 Challenge Cup group games and 2020
+          Fall Series games, so false doesn't always mean regular season.
+
+      - name: extra_time
+        description: >
+          True if the game went to extra time (knockout games only).
+
+      - name: penalties
+        description: >
+          True if the game was decided by a penalty shootout (knockout games
+          only). Use this flag, not the penalty counts, to find shootouts.
+
+      - name: penalties_for
+        description: >
+          Penalties scored by the team in the shootout. Only meaningful when
+          penalties is true; a few non-shootout games show 0 rather than
+          null.
+
+      - name: penalties_against
+        description: >
+          Penalties scored by the opponent in the shootout. Same caveats as
+          penalties_for.
+
+      - name: result
+        description: >
+          Team's result: 'W', 'D' or 'L'. Shootout games count as 'W' or 'L'
+          based on the shootout, even though the score is level. Null unless
+          status is 'FullTime'.
+
+      - name: points
+        description: >
+          Points for the team: 3 for a win, 1 for a draw, 0 for a loss. Null
+          for knockout games and unless status is 'FullTime'. Challenge Cup
+          group games (2020-2023) and 2020 Fall Series games still get points
+          and aren't flagged, so season totals for 2020-2023 don't match the
+          league standings.
