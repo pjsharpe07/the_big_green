@@ -58,7 +58,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: ['Claiming', 'Dribbling', 'Fouling', 'Interrupting', 'Passing', 'Receiving', 'Shooting']
+                values: ['claiming', 'dribbling', 'fouling', 'interrupting', 'passing', 'receiving', 'shooting']
 
   - name: stg_asa_team_xgoals
     description: Staging team xgoal data for each team per season

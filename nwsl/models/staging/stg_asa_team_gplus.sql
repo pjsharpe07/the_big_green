@@ -12,7 +12,7 @@ SELECT
     goals_added.asa_team_id
     , goals_added.season
     , goals_added.asa_gplus_minutes
-    , action_type_data.action_type
+    , LOWER(action_type_data.action_type) AS action_type
     , action_type_data.num_actions_for
     , action_type_data.goals_added_for
     , action_type_data.num_actions_against
