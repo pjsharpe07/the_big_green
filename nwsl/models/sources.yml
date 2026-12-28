@@ -42,6 +42,29 @@ sources:
       - name: goalkeeper_goals_added
       # team season stats
       - name: team_xgoals
+        columns:
+          - name: team_id
+            data_tests:
+              - not_null
+          - name: season_name
+            data_tests:
+              - not_null
+
       - name: team_xpass
+        columns:
+          - name: team_id
+            data_tests:
+              - not_null
+          - name: season_name
+            data_tests:
+              - not_null
+
       - name: team_goals_added
+        columns:
+          - name: team_id
+            data_tests:
+              - not_null
+          - name: season_name
+            data_tests:
+              - not_null
       # player_salaries / team_salaries are MLS-only, so they're left out

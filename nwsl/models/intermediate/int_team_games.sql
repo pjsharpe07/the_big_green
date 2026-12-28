@@ -12,8 +12,8 @@ WITH team_games AS (
         , games.away_score AS goals_against
         , xgoals.home_xpoints AS xpoints_for
         , xgoals.away_xpoints AS xpoints_against
-        , xgoals.home_player_xg AS player_xg_for
-        , xgoals.away_player_xg AS player_xg_against
+        , xgoals.home_shot_xg AS shot_xg_for
+        , xgoals.away_shot_xg AS shot_xg_against
         , xgoals.home_team_xg AS team_xg_for
         , xgoals.away_team_xg AS team_xg_against
         , games.expanded_minutes
@@ -41,8 +41,8 @@ WITH team_games AS (
         , games.home_score AS goals_against
         , xgoals.away_xpoints AS xpoints_for
         , xgoals.home_xpoints AS xpoints_against
-        , xgoals.away_player_xg AS player_xg_for
-        , xgoals.home_player_xg AS player_xg_against
+        , xgoals.away_shot_xg AS shot_xg_for
+        , xgoals.home_shot_xg AS shot_xg_against
         , xgoals.away_team_xg AS team_xg_for
         , xgoals.home_team_xg AS team_xg_against
         , games.expanded_minutes

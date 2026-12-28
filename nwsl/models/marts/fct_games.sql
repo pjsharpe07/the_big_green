@@ -27,8 +27,8 @@ SELECT
     -- xgoals
     , home.xpoints_for AS home_xpoints
     , away.xpoints_for AS away_xpoints
-    , home.player_xg_for AS home_player_xg
-    , away.player_xg_for AS away_player_xg
+    , home.shot_xg_for AS home_shot_xg
+    , away.shot_xg_for AS away_shot_xg
     , home.team_xg_for AS home_team_xg
     , away.team_xg_for AS away_team_xg
 
