@@ -45,7 +45,6 @@ SELECT
     , games.player_xg_for - games.player_xg_against AS player_xg_difference
     , games.team_xg_for
     , games.team_xg_against
-    , xgoals.xgoals_against
     , (games.team_xg_for - games.team_xg_against) AS team_xg_difference
     --- xgoals
     , xgoals.shots_for
@@ -69,6 +68,22 @@ SELECT
     , xpass.passes_completed_over_expected_p100_for
     , xpass.passes_completed_over_expected_p100_against
     --- gplus
+    -- totals across the seven action types; asa has no shot-stopping type at team level
+    , gplus.claiming_goals_added_for
+    + gplus.dribbling_goals_added_for
+    + gplus.fouling_goals_added_for
+    + gplus.interrupting_goals_added_for
+    + gplus.passing_goals_added_for
+    + gplus.receiving_goals_added_for
+    + gplus.shooting_goals_added_for AS total_goals_added_for
+    , gplus.claiming_goals_added_against
+    + gplus.dribbling_goals_added_against
+    + gplus.fouling_goals_added_against
+    + gplus.interrupting_goals_added_against
+    + gplus.passing_goals_added_against
+    + gplus.receiving_goals_added_against
+    + gplus.shooting_goals_added_against AS total_goals_added_against
+    , total_goals_added_for - total_goals_added_against AS total_goals_added_difference
     , gplus.claiming_num_actions_for
     , gplus.claiming_goals_added_for
     , gplus.claiming_num_actions_against

@@ -463,3 +463,371 @@ models:
           group games (2020-2023) and 2020 Fall Series games still get points
           and aren't flagged, so season totals for 2020-2023 don't match the
           league standings.
+
+  - name: fct_team_season
+    description: >
+      One row per NWSL team per season from American Soccer Analysis (ASA):
+      record, points, goals, expected goals (xG), shots, passing and goals
+      added (g+). "for" columns belong to the team and "against" columns to
+      its opponents. Totals cover every completed game, including playoffs and
+      Challenge Cup games, except points and xpoints, which knockout games
+      don't add to. Points therefore don't match the league standings in
+      2020-2023, when Challenge Cup group games are included. 2020 had no
+      regular season (only the Challenge Cup and Fall Series), so leave it out
+      of season-to-season comparisons. Teams play different numbers of games,
+      so compare per-game rates rather than totals. Goals added (g+) measures
+      how much each action changes a team's chances of scoring and conceding,
+      in goals; use the total_goals_added columns for a team's overall g+.
+      Use fct_team_games for single games or form.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_team_id
+        description: >
+          ASA id of the team this row is about. Joins to
+          dim_teams.asa_team_id. Unique together with season.
+        data_tests:
+          - not_null
+
+      - name: asa_team_name
+        description: >
+          Full name of the team (current club name, so older seasons show the
+          club under its present name).
+        data_tests:
+          - not_null
+
+      - name: season
+        description: >
+          Season year (e.g. 2024).
+        data_tests:
+          - not_null
+
+      - name: games_played
+        description: >
+          Games the team has completed, including knockout games. Equals wins
+          + draws + losses. Divide by this for per-game goals, xG, shots,
+          passes and g+.
+        data_tests:
+          - not_null
+
+      - name: non_knockout_games_played
+        description: >
+          Completed games that award points (everything except knockout
+          games). Divide points and xpoints by this for per-game rates.
+
+      - name: wins
+        description: >
+          Games won, including knockout games and penalty shootout wins.
+
+      - name: draws
+        description: >
+          Games drawn. Games decided by a shootout count as a win or loss
+          instead.
+
+      - name: losses
+        description: >
+          Games lost, including knockout games and penalty shootout losses.
+
+      - name: points
+        description: >
+          Points earned: 3 for a win, 1 for a draw. Knockout games earn none,
+          so this can be lower than wins * 3 + draws. Challenge Cup group
+          games (2020-2023) and 2020 Fall Series games are included, so
+          2020-2023 totals don't match the league standings.
+
+      - name: xpoints_for
+        description: >
+          Expected points for the team, summed over its games, from ASA's
+          simulation of each game using team xG. Knockout games add 0, so this
+          is comparable with points.
+
+      - name: xpoints_against
+        description: >
+          Expected points for the team's opponents, summed over the same
+          games. Same caveats as xpoints_for.
+
+      - name: goals_for
+        description: >
+          Goals scored by the team, including own goals by opponents and extra
+          time but not penalty shootouts.
+
+      - name: goals_against
+        description: >
+          Goals conceded by the team, including its own goals and extra time
+          but not penalty shootouts.
+
+      - name: goal_difference
+        description: >
+          goals_for minus goals_against.
+
+      - name: player_xg_for
+        description: >
+          Team's expected goals as the plain sum of every shot's xG (ASA's
+          "player xG"). Use this for shot-volume questions; use team_xg_for
+          for team quality.
+
+      - name: player_xg_against
+        description: >
+          Opponents' expected goals as the plain sum of every shot's xG (ASA's
+          "player xG").
+
+      - name: player_xg_difference
+        description: >
+          player_xg_for minus player_xg_against.
+
+      - name: team_xg_for
+        description: >
+          Team's expected goals with each attacking sequence capped at one
+          goal (ASA's "team xG"), so rebounds don't double count. The default
+          choice for a team's xG.
+
+      - name: team_xg_against
+        description: >
+          Opponents' expected goals with each attacking sequence capped at one
+          goal (ASA's "team xG"). The default choice for xG conceded; lower is
+          better.
+
+      - name: team_xg_difference
+        description: >
+          team_xg_for minus team_xg_against. A good single measure of team
+          quality.
+
+      - name: goal_difference_minus_xgoal_difference
+        description: >
+          goal_difference minus team_xg_difference. Positive means results
+          were better than the chances suggest (finishing, goalkeeping or
+          luck). Uses actual goals, so it differs slightly from ASA's own
+          figure.
+
+      - name: shots_for
+        description: >
+          Shots taken by the team.
+
+      - name: shots_against
+        description: >
+          Shots taken by opponents.
+
+      - name: shot_difference
+        description: >
+          shots_for minus shots_against.
+
+      - name: attempted_passes_for
+        description: >
+          Passes attempted by the team. Use this as the pass count;
+          passing_num_actions_for can differ slightly.
+
+      - name: attempted_passes_against
+        description: >
+          Passes attempted by opponents.
+
+      - name: pass_completion_percentage_for
+        description: >
+          Share of the team's passes completed, as a fraction from 0 to 1
+          (0.80 = 80%). Don't sum or simply average across rows; weight by
+          attempted_passes_for.
+
+      - name: pass_completion_percentage_against
+        description: >
+          Share of opponents' passes completed, as a fraction from 0 to 1.
+          Weight by attempted_passes_against when averaging.
+
+      - name: xpass_completion_percentage_for
+        description: >
+          Expected share of the team's passes completed, given their
+          difficulty (ASA's xPass model), as a fraction from 0 to 1. Lower
+          means the team attempted harder passes.
+
+      - name: xpass_completion_percentage_against
+        description: >
+          Expected share of opponents' passes completed, given their
+          difficulty, as a fraction from 0 to 1.
+
+      - name: passes_completed_over_expected_for
+        description: >
+          Passes the team completed beyond what ASA's xPass model expected.
+          Negative means fewer than expected. A season total, so it grows with
+          pass volume.
+
+      - name: passes_completed_over_expected_against
+        description: >
+          Passes opponents completed beyond what ASA's xPass model expected.
+
+      - name: passes_completed_over_expected_difference
+        description: >
+          passes_completed_over_expected_for minus
+          passes_completed_over_expected_against.
+
+      - name: passes_completed_over_expected_p100_for
+        description: >
+          passes_completed_over_expected_for per 100 attempted passes. Use
+          this to compare teams or seasons with different pass volumes.
+
+      - name: passes_completed_over_expected_p100_against
+        description: >
+          passes_completed_over_expected_against per 100 passes attempted by
+          opponents.
+
+      - name: avg_vertical_distance_for
+        description: >
+          Average distance the team's passes travel up the field. Higher means
+          more direct play. ASA doesn't publish the unit (probably yards).
+          Don't sum across rows.
+
+      - name: avg_vertical_distance_against
+        description: >
+          Average distance opponents' passes travel up the field. Same caveats
+          as avg_vertical_distance_for.
+
+      - name: avg_vertical_distance_difference
+        description: >
+          avg_vertical_distance_for minus avg_vertical_distance_against.
+          Positive means the team played more directly than its opponents.
+
+      - name: total_goals_added_for
+        description: >
+          Team's total goals added (g+), summed across the seven action types.
+          Leaves out goalkeeper shot-stopping, which ASA only reports at
+          player level. Divide by games_played to compare teams.
+
+      - name: total_goals_added_against
+        description: >
+          Opponents' total goals added (g+), summed across the seven action
+          types. Lower is better for the team. Same caveats as
+          total_goals_added_for.
+
+      - name: total_goals_added_difference
+        description: >
+          total_goals_added_for minus total_goals_added_against. Use this to
+          rank teams by overall g+.
+
+      - name: claiming_num_actions_for
+        description: >
+          Number of claiming actions by the team's goalkeepers, such as
+          catching crosses. Only goalkeepers have these. Other goalkeeper
+          work, such as shot-stopping, has no action type of its own here.
+
+      - name: claiming_goals_added_for
+        description: >
+          Goals added (g+) by the team from claiming actions. Can be negative.
+
+      - name: claiming_num_actions_against
+        description: >
+          Number of opponents' claiming actions.
+
+      - name: claiming_goals_added_against
+        description: >
+          Goals added (g+) by opponents from claiming actions. Lower is better
+          for the team.
+
+      - name: dribbling_num_actions_for
+        description: >
+          Number of the team's dribbling actions (carries, take-ons,
+          miscontrols and dispossessions).
+
+      - name: dribbling_goals_added_for
+        description: >
+          Goals added (g+) by the team from dribbling actions. Can be
+          negative.
+
+      - name: dribbling_num_actions_against
+        description: >
+          Number of opponents' dribbling actions.
+
+      - name: dribbling_goals_added_against
+        description: >
+          Goals added (g+) by opponents from dribbling actions. Lower is
+          better for the team.
+
+      - name: fouling_num_actions_for
+        description: >
+          Number of the team's fouling actions (fouls committed and fouls
+          received).
+
+      - name: fouling_goals_added_for
+        description: >
+          Goals added (g+) by the team from fouling actions. Can be negative.
+
+      - name: fouling_num_actions_against
+        description: >
+          Number of opponents' fouling actions.
+
+      - name: fouling_goals_added_against
+        description: >
+          Goals added (g+) by opponents from fouling actions. Lower is better
+          for the team.
+
+      - name: interrupting_num_actions_for
+        description: >
+          Number of the team's interrupting actions (tackles, interceptions,
+          blocks, clearances, recoveries and contested headers).
+
+      - name: interrupting_goals_added_for
+        description: >
+          Goals added (g+) by the team from interrupting actions. Can be
+          negative.
+
+      - name: interrupting_num_actions_against
+        description: >
+          Number of opponents' interrupting actions.
+
+      - name: interrupting_goals_added_against
+        description: >
+          Goals added (g+) by opponents from interrupting actions. Lower is
+          better for the team.
+
+      - name: passing_num_actions_for
+        description: >
+          Number of the team's passes.
+
+      - name: passing_goals_added_for
+        description: >
+          Goals added (g+) by the team from passes. Can be negative.
+
+      - name: passing_num_actions_against
+        description: >
+          Number of opponents' passes.
+
+      - name: passing_goals_added_against
+        description: >
+          Goals added (g+) by opponents from passes. Lower is better for the
+          team.
+
+      - name: receiving_num_actions_for
+        description: >
+          Number of the team's receptions of passes.
+
+      - name: receiving_goals_added_for
+        description: >
+          Goals added (g+) by the team from receptions of passes. Can be
+          negative.
+
+      - name: receiving_num_actions_against
+        description: >
+          Number of opponents' receptions of passes.
+
+      - name: receiving_goals_added_against
+        description: >
+          Goals added (g+) by opponents from receptions of passes. Lower is
+          better for the team.
+
+      - name: shooting_num_actions_for
+        description: >
+          Number of the team's shots.
+
+      - name: shooting_goals_added_for
+        description: >
+          Goals added (g+) by the team from shots. Can be negative.
+
+      - name: shooting_num_actions_against
+        description: >
+          Number of opponents' shots.
+
+      - name: shooting_goals_added_against
+        description: >
+          Goals added (g+) by opponents from shots. Lower is better for the
+          team.
