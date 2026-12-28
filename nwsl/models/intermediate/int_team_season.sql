@@ -18,8 +18,8 @@ WITH games AS (
         -- its xgoals match team_xg, but summing keeps every total on the same set of games
         , SUM(goals_for)::BIGINT AS goals_for
         , SUM(goals_against)::BIGINT AS goals_against
-        , SUM(player_xg_for) AS player_xg_for
-        , SUM(player_xg_against) AS player_xg_against
+        , SUM(shot_xg_for) AS shot_xg_for
+        , SUM(shot_xg_against) AS shot_xg_against
         , SUM(team_xg_for) AS team_xg_for
         , SUM(team_xg_against) AS team_xg_against
     FROM {{ ref('int_team_games') }}
@@ -40,9 +40,9 @@ SELECT
     , games.goals_for
     , games.goals_against
     , games.goals_for - games.goals_against AS goal_difference
-    , games.player_xg_for
-    , games.player_xg_against
-    , games.player_xg_for - games.player_xg_against AS player_xg_difference
+    , games.shot_xg_for
+    , games.shot_xg_against
+    , games.shot_xg_for - games.shot_xg_against AS shot_xg_difference
     , games.team_xg_for
     , games.team_xg_against
     , (games.team_xg_for - games.team_xg_against) AS team_xg_difference

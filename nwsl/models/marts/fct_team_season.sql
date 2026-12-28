@@ -17,9 +17,9 @@ SELECT
     , seasons.goals_for
     , seasons.goals_against
     , seasons.goal_difference
-    , seasons.player_xg_for
-    , seasons.player_xg_against
-    , seasons.player_xg_difference
+    , seasons.shot_xg_for
+    , seasons.shot_xg_against
+    , seasons.shot_xg_difference
     , seasons.team_xg_for
     , seasons.team_xg_against
     , seasons.team_xg_difference

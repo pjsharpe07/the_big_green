@@ -15,8 +15,8 @@ SELECT
     , games.goals_against
     , games.xpoints_for
     , games.xpoints_against
-    , games.player_xg_for
-    , games.player_xg_against
+    , games.shot_xg_for
+    , games.shot_xg_against
     , games.team_xg_for
     , games.team_xg_against
 
