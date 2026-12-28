@@ -22,3 +22,21 @@ models:
         description: ASA Game ID
         data_tests:
           - not_null
+
+  - name: int_team_gplus_season
+    description: Flattened version of team plus. One row per team per season
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+

@@ -35,3 +35,62 @@ models:
         data_tests:
           - unique
           - not_null
+
+  - name: stg_asa_team_gplus
+    description: Staging team gplus data for each action_type per season
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_team_id
+              - season
+              - action_type
+
+    columns:
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+      - name: action_type
+        data_tests: 
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Claiming', 'Dribbling', 'Fouling', 'Interrupting', 'Passing', 'Receiving', 'Shooting']
+
+  - name: stg_asa_team_xgoals
+    description: Staging team xgoal data for each team per season
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+
+  - name: stg_asa_team_xpass
+    description: Staging team xpass data for each team per season
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+
