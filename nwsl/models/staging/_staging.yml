@@ -58,6 +58,27 @@ models:
         data_tests:
           - not_null
 
+  - name: stg_asa_player_xpass
+    description: Staging player xpass for each player per team per season (some players play on multiple teams in a season)
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_player_id
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_player_id
+        data_tests:
+          - not_null
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+
 
   - name: stg_asa_player_gplus
     description: A row for every gplus action_type per player per team per season
