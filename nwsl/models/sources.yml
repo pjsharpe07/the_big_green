@@ -34,12 +34,14 @@ sources:
       - name: managers
       - name: referees
       - name: stadia
+
       # player season x team stats
       - name: player_xgoals
       - name: player_xpass
       - name: player_goals_added
       - name: goalkeeper_xgoals
       - name: goalkeeper_goals_added
+
       # team season stats
       - name: team_xgoals
         columns:
