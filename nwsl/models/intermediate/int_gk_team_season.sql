@@ -2,7 +2,7 @@ SELECT
     xgoals.asa_player_id
     , xgoals.asa_team_id
     , xgoals.season
-    , players.teams_in_season
+    , players.num_teams_in_season
     , players.games_played
     -- not the minutes in asa's goalkeeper_xgoals, which can miss time in goal
     -- (Emmie Allen 2026: 126 there, 138 in every other table)
@@ -13,7 +13,7 @@ SELECT
     , xgoals.goals_conceded
     , xgoals.share_headed_shots
     , xgoals.xgoals_gk_faced AS xg_faced
-    , xgoals.goals_minus_xgoals_gk AS goals_conceded_minus_xg_faced
+    , xgoals.goals_minus_xgoals_gk AS goals_conceded_over_expected
     --- gplus
     , (
         gplus.claiming_goals_added_raw

@@ -4,7 +4,7 @@ SELECT
     , xgoals.season
     -- asa's position for this season; can differ from dim_players
     , xgoals.general_position AS season_position
-    , COUNT(*) OVER (PARTITION BY xgoals.asa_player_id, xgoals.season) AS teams_in_season
+    , COUNT(*) OVER (PARTITION BY xgoals.asa_player_id, xgoals.season) AS num_teams_in_season
     , xpass.count_games AS games_played
     , xgoals.minutes_played
     --- goals / xgoals
