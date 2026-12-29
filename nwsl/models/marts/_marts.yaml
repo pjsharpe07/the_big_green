@@ -844,7 +844,11 @@ models:
       playoff and Challenge Cup games. 2020 had no regular season (only the
       Challenge Cup and Fall Series), so leave it out of season-to-season
       comparisons. Goals added (g+) measures how much each action changes a
-      team's chances of scoring and conceding, in goals.
+      team's chances of scoring and conceding, in goals. Rows show who played,
+      not who is on a roster: a player with a row for a season recorded
+      minutes for that team, but may have left since, and one who signed
+      without playing has no row. Answer 'current team' questions as 'played
+      for in' the latest season.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -1046,7 +1050,10 @@ models:
           Total g+ compared with the average for the player's position, summed
           across the six action types. 0 is average and positive is better. A
           total, so it grows with minutes; use per-90 rates to compare
-          players.
+          players. The average appears to cover many seasons rather than just
+          this one, so players in a season don't average out to 0. To judge a
+          player against their own season, compare with other players in the
+          same position that season.
 
       - name: dribbling_num_actions
         description: >
@@ -1142,7 +1149,11 @@ models:
       season. Totals include playoff and Challenge Cup games. 2020 had no
       regular season (only the Challenge Cup and Fall Series), so leave it out
       of season-to-season comparisons. Goalkeeper g+ uses different action
-      types from outfield g+, so don't compare the two.
+      types from outfield g+, so don't compare the two. Rows show who played,
+      not who is on a roster: a keeper with a row for a season recorded
+      minutes for that team, but may have left since, and one who signed
+      without playing has no row. Answer 'current team' questions as 'played
+      for in' the latest season.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -1252,7 +1263,10 @@ models:
         description: >
           Total g+ compared with the average goalkeeper, summed across the six
           action types. 0 is average and positive is better. A total, so it
-          grows with minutes; use per-90 rates to compare players.
+          grows with minutes; use per-90 rates to compare players. The average
+          appears to cover many seasons rather than just this one, so players
+          in a season don't average out to 0. To judge a player against their
+          own season, compare with other players in goal that season.
 
       - name: claiming_num_actions
         description: >
