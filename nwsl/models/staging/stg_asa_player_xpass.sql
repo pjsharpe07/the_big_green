@@ -11,9 +11,13 @@ SELECT
     , avg_distance_yds
     , avg_vertical_distance_yds
     -- asa reports 0 when no passes were attempted
-    , CASE WHEN attempted_passes > 0 THEN pass_completion_percentage END AS pass_completion_percentage
+    , CASE
+        WHEN attempted_passes > 0 THEN pass_completion_percentage
+    END AS pass_completion_percentage
     , passes_completed_over_expected
     , passes_completed_over_expected_p100
-    , CASE WHEN attempted_passes > 0 THEN xpass_completion_percentage END AS xpass_completion_percentage
+    , CASE
+        WHEN attempted_passes > 0 THEN xpass_completion_percentage
+    END AS xpass_completion_percentage
 FROM {{ source('asa', 'player_xpass') }}
 WHERE competition = '{{ var("competition") }}'
