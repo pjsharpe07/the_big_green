@@ -118,6 +118,28 @@ models:
               - asa_player_id
               - asa_team_id
               - season
+
+    columns:
+      - name: asa_player_id
+        data_tests:
+          - not_null
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+
+
+  - name: stg_asa_gk_gplus
+    description: A row for every gplus action_type per goalkeeper per team per season
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_player_id
+              - asa_team_id
+              - season
               - action_type
 
     columns:
@@ -130,6 +152,12 @@ models:
       - name: season
         data_tests:
           - not_null
+      - name: action_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['dribbling', 'fouling', 'interrupting', 'passing', 'receiving', 'shooting']
 
 
 

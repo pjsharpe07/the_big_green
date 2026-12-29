@@ -61,6 +61,27 @@ models:
         data_tests:
           - not_null
 
+  - name: int_gk_gplus_season
+    description: Flattened version of goalkeeper gplus. One row per gk per team per season
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_player_id
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_player_id
+        data_tests:
+          - not_null
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+
   - name: int_team_season
     description: One row per team per season. Includes knockout games, except in points
     data_tests:
