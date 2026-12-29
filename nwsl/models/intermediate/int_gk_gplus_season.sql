@@ -1,6 +1,6 @@
 PIVOT {{ ref('stg_asa_gk_gplus') }}
 ON action_type IN (
-    'dribbling', 'fouling', 'interrupting', 'passing', 'receiving', 'shooting'
+    'claiming', 'fielding', 'handling', 'passing', 'shotstopping', 'sweeping'
 )
 USING
 SUM(count_actions) AS count_actions
