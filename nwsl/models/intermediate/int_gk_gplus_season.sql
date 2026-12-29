@@ -1,0 +1,9 @@
+PIVOT {{ ref('stg_asa_gk_gplus') }}
+ON action_type IN (
+    'claiming', 'fielding', 'handling', 'passing', 'shotstopping', 'sweeping'
+)
+USING
+SUM(count_actions) AS num_actions
+, SUM(goals_added_raw) AS goals_added_raw
+, SUM(goals_added_above_avg) AS goals_added_above_avg
+GROUP BY asa_player_id, asa_team_id, season, asa_gplus_minutes

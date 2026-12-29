@@ -831,3 +831,526 @@ models:
         description: >
           Goals added (g+) by opponents from shots. Lower is better for the
           team.
+
+  - name: fct_player_team_season
+    description: >
+      One row per NWSL player per team per season from American Soccer
+      Analysis (ASA): minutes, goals, expected goals (xG), assists, passing
+      and goals added (g+). A player who changed teams mid-season has one row
+      for each team, so sum their rows for full-season totals and rankings,
+      and use single rows to compare the player across teams. Percentages,
+      averages and shares can't be summed. Includes goalkeepers, but their g+
+      and shot-stopping stats are in fct_gk_team_season. Totals include
+      playoff and Challenge Cup games. 2020 had no regular season (only the
+      Challenge Cup and Fall Series), so leave it out of season-to-season
+      comparisons. Goals added (g+) measures how much each action changes a
+      team's chances of scoring and conceding, in goals. Rows show who played,
+      not who is on a roster: a player with a row for a season recorded
+      minutes for that team, but may have left since, and one who signed
+      without playing has no row. Answer 'current team' questions as 'played
+      for in' the latest season.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_player_id
+              - asa_team_id
+              - season
+      # joins must not drop or duplicate rows
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('stg_asa_player_xgoals')
+
+    columns:
+      - name: asa_player_id
+        description: >
+          ASA id of the player. Joins to dim_players.asa_player_id. Unique
+          together with asa_team_id and season.
+        data_tests:
+          - not_null
+
+      - name: player_name
+        description: >
+          Player's full name, from dim_players. Group by asa_player_id rather
+          than name.
+        data_tests:
+          - not_null
+
+      - name: asa_team_id
+        description: >
+          ASA id of the team these stats were recorded for. Joins to
+          dim_teams.asa_team_id.
+        data_tests:
+          - not_null
+
+      - name: asa_team_name
+        description: >
+          Full name of that team (current club name, so older seasons show the
+          club under its present name).
+        data_tests:
+          - not_null
+
+      - name: season
+        description: >
+          Season year (e.g. 2024).
+        data_tests:
+          - not_null
+
+      - name: season_position
+        description: >
+          ASA's position for the player in this season and team: GK, CB, FB,
+          DM, CM, AM, W or ST (see dim_players.primary_general_position for
+          what they mean). Can differ from dim_players, which gives a single
+          main position. Use this one for questions about a specific season.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST']
+
+      - name: num_teams_in_season
+        description: >
+          Number of teams the player has stats for that season (1, 2 or 3),
+          repeated on each of their rows. Above 1 means this row is only part
+          of their season, so sum their rows for full-season totals. The data
+          doesn't show which team came first.
+        data_tests:
+          - not_null
+
+      - name: games_played
+        description: >
+          Games the player appeared in for this team, including knockout
+          games.
+        data_tests:
+          - not_null
+
+      - name: minutes_played
+        description: >
+          Minutes played for this team, including stoppage time, so a full
+          game is usually about 95-105. Use it for per-90 rates (stat * 90 /
+          minutes_played), with a minimum such as 900 minutes when ranking
+          players.
+        data_tests:
+          - not_null
+
+      - name: goals
+        description: >
+          Goals scored by the player. Player totals come to less than team
+          goals because own goals aren't credited to a scorer.
+
+      - name: shots
+        description: >
+          Shots taken by the player.
+
+      - name: shots_on_target
+        description: >
+          Shots on target.
+
+      - name: shot_xg
+        description: >
+          Expected goals: the sum of the xG of every shot the player took,
+          based on the chance before the shot. The same measure as shot_xg_for
+          in fct_team_season.
+
+      - name: goals_minus_shot_xg
+        description: >
+          goals minus shot_xg. Positive means the player scored more than
+          their chances suggest (finishing or luck).
+
+      - name: shot_xg_placement_added
+        description: >
+          Post-shot xG minus pre-shot xG, summed over the player's shots.
+          Measures how much shot placement raised (positive) or lowered
+          (negative) the chance of scoring. Off-target shots count as 0
+          post-shot xG. A total, so divide by shots to compare players. ASA
+          name: xPlace.
+
+      - name: key_passes
+        description: >
+          Passes that led directly to a teammate's shot.
+
+      - name: primary_assists
+        description: >
+          Assists: the final pass before a teammate's goal. Secondary assists
+          aren't included.
+
+      - name: xassists
+        description: >
+          Expected assists: the xG of the shots the player's passes set up,
+          whether or not they were scored.
+
+      - name: primary_assists_minus_xassists
+        description: >
+          primary_assists minus xassists. Positive means teammates scored more
+          from the player's passes than expected.
+
+      - name: goals_plus_primary_assists
+        description: >
+          goals plus primary_assists.
+
+      - name: shot_xg_plus_xassists
+        description: >
+          shot_xg plus xassists. The expected version of
+          goals_plus_primary_assists.
+
+      - name: attempted_passes
+        description: >
+          Passes attempted by the player. Use this as the pass count.
+
+      - name: pass_completion_percentage
+        description: >
+          Share of the player's passes completed, as a fraction from 0 to 1
+          (0.80 = 80%). Null if no passes were attempted. Don't sum or simply
+          average across rows; weight by attempted_passes.
+
+      - name: xpass_completion_percentage
+        description: >
+          Expected share of the player's passes completed, given their
+          difficulty (ASA's xPass model), as a fraction from 0 to 1. Lower
+          means harder passes. Null if no passes were attempted. Weight by
+          attempted_passes when averaging.
+
+      - name: passes_completed_over_expected
+        description: >
+          Passes completed beyond what ASA's xPass model expected. Negative
+          means fewer than expected. A total, so it can be summed across a
+          player's teams.
+
+      - name: passes_completed_over_expected_p100
+        description: >
+          passes_completed_over_expected per 100 attempted passes. Use this to
+          compare players with different pass volumes. Null if no passes were
+          attempted. Don't sum across rows.
+
+      - name: avg_pass_distance_yds
+        description: >
+          Average length of the player's passes, in yards. Null if no passes
+          were attempted. Weight by attempted_passes when averaging.
+
+      - name: avg_pass_vertical_distance_yds
+        description: >
+          Average distance the player's passes travel up the field, in yards.
+          Higher means more direct passing. Null if no passes were attempted.
+          Weight by attempted_passes when averaging.
+
+      - name: share_team_touches
+        description: >
+          Player's share of their team's touches, as a fraction from 0 to 1.
+          Appears to count only time the player was on the field, since a
+          team's players add up to more than 1. Don't sum across rows.
+
+      - name: total_goals_added
+        description: >
+          Total goals added (g+), summed across the six action types. Null for
+          goalkeepers, as are all g+ columns here; theirs are in
+          fct_gk_team_season.
+
+      - name: total_goals_added_above_avg
+        description: >
+          Total g+ compared with the average for the player's position, summed
+          across the six action types. 0 is average and positive is better. A
+          total, so it grows with minutes; use per-90 rates to compare
+          players. The average appears to cover many seasons rather than just
+          this one, so players in a season don't average out to 0. To judge a
+          player against their own season, compare with other players in the
+          same position that season.
+
+      - name: dribbling_num_actions
+        description: >
+          Number of dribbling actions (carries, take-ons, miscontrols and
+          dispossessions).
+
+      - name: dribbling_goals_added
+        description: >
+          Goals added (g+) from dribbling actions. Can be negative.
+
+      - name: dribbling_goals_added_above_avg
+        description: >
+          dribbling_goals_added compared with the average for the player's
+          position. 0 is average.
+
+      - name: fouling_num_actions
+        description: >
+          Number of fouling actions (fouls committed and fouls received).
+
+      - name: fouling_goals_added
+        description: >
+          Goals added (g+) from fouling actions. Can be negative.
+
+      - name: fouling_goals_added_above_avg
+        description: >
+          fouling_goals_added compared with the average for the player's
+          position. 0 is average.
+
+      - name: interrupting_num_actions
+        description: >
+          Number of interrupting actions (tackles, interceptions, blocks,
+          clearances, recoveries and contested headers).
+
+      - name: interrupting_goals_added
+        description: >
+          Goals added (g+) from interrupting actions. Can be negative.
+
+      - name: interrupting_goals_added_above_avg
+        description: >
+          interrupting_goals_added compared with the average for the player's
+          position. 0 is average.
+
+      - name: passing_num_actions
+        description: >
+          Number of passes valued by the g+ model. Can differ from
+          attempted_passes; use that as the pass count.
+
+      - name: passing_goals_added
+        description: >
+          Goals added (g+) from passes. Can be negative.
+
+      - name: passing_goals_added_above_avg
+        description: >
+          passing_goals_added compared with the average for the player's
+          position. 0 is average.
+
+      - name: receiving_num_actions
+        description: >
+          Number of receptions of passes.
+
+      - name: receiving_goals_added
+        description: >
+          Goals added (g+) from receiving passes. Can be negative.
+
+      - name: receiving_goals_added_above_avg
+        description: >
+          receiving_goals_added compared with the average for the player's
+          position. 0 is average.
+
+      - name: shooting_num_actions
+        description: >
+          Number of shots valued by the g+ model. Use shots as the shot count.
+
+      - name: shooting_goals_added
+        description: >
+          Goals added (g+) from shots. Can be negative.
+
+      - name: shooting_goals_added_above_avg
+        description: >
+          shooting_goals_added compared with the average for the player's
+          position. 0 is average.
+
+
+  - name: fct_gk_team_season
+    description: >
+      One row per NWSL goalkeeper per team per season from American Soccer
+      Analysis (ASA): shots faced, saves, goals conceded, expected goals (xG)
+      faced and goalkeeper goals added (g+). A keeper who changed teams
+      mid-season has one row for each team, so sum their rows for full-season
+      totals. Leaves out outfield players who filled in as keeper for a few
+      minutes. Keepers' passing, shooting and assist stats are in
+      fct_player_team_season, which joins on asa_player_id, asa_team_id and
+      season. Totals include playoff and Challenge Cup games. 2020 had no
+      regular season (only the Challenge Cup and Fall Series), so leave it out
+      of season-to-season comparisons. Goalkeeper g+ uses different action
+      types from outfield g+, so don't compare the two. Rows show who played,
+      not who is on a roster: a keeper with a row for a season recorded
+      minutes for that team, but may have left since, and one who signed
+      without playing has no row. Answer 'current team' questions as 'played
+      for in' the latest season.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_player_id
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_player_id
+        description: >
+          ASA id of the goalkeeper. Joins to dim_players.asa_player_id. Unique
+          together with asa_team_id and season.
+        data_tests:
+          - not_null
+
+      - name: player_name
+        description: >
+          Player's full name, from dim_players. Group by asa_player_id rather
+          than name.
+        data_tests:
+          - not_null
+
+      - name: asa_team_id
+        description: >
+          ASA id of the team these stats were recorded for. Joins to
+          dim_teams.asa_team_id.
+        data_tests:
+          - not_null
+
+      - name: asa_team_name
+        description: >
+          Full name of that team (current club name, so older seasons show the
+          club under its present name).
+        data_tests:
+          - not_null
+
+      - name: season
+        description: >
+          Season year (e.g. 2024).
+        data_tests:
+          - not_null
+
+      - name: num_teams_in_season
+        description: >
+          Number of teams the player has stats for that season (1, 2 or 3),
+          repeated on each of their rows. Above 1 means this row is only part
+          of their season, so sum their rows for full-season totals. The data
+          doesn't show which team came first.
+        data_tests:
+          - not_null
+
+      - name: games_played
+        description: >
+          Games the player appeared in for this team, including knockout
+          games.
+        data_tests:
+          - not_null
+
+      - name: minutes_played
+        description: >
+          Minutes played for this team, including stoppage time, so a full
+          game is usually about 95-105. Use it for per-90 rates (stat * 90 /
+          minutes_played), with a minimum such as 900 minutes when ranking
+          players.
+        data_tests:
+          - not_null
+
+      - name: shots_faced
+        description: >
+          Shots faced by the keeper. Can be higher than saves +
+          goals_conceded, so don't work one out from the others.
+
+      - name: saves
+        description: >
+          Shots saved.
+
+      - name: goals_conceded
+        description: >
+          Goals conceded while the keeper was in goal, as counted by ASA's
+          goalkeeper xG table.
+
+      - name: share_headed_shots
+        description: >
+          Share of the shots faced that were headers, as a fraction from 0 to
+          1. Weight by shots_faced when averaging.
+
+      - name: xg_faced
+        description: >
+          Post-shot expected goals of the shots faced, which accounts for
+          where each shot was placed. The goals an average keeper would be
+          expected to concede.
+
+      - name: goals_conceded_over_expected
+        description: >
+          goals_conceded minus xg_faced. Negative is good: the keeper conceded
+          fewer goals than expected. A total, so compare per shot faced or per
+          90.
+
+      - name: total_goals_added
+        description: >
+          Total goals added (g+), summed across the six action types.
+        data_tests:
+          - not_null
+
+      - name: total_goals_added_above_avg
+        description: >
+          Total g+ compared with the average goalkeeper, summed across the six
+          action types. 0 is average and positive is better. A total, so it
+          grows with minutes; use per-90 rates to compare players. The average
+          appears to cover many seasons rather than just this one, so players
+          in a season don't average out to 0. To judge a player against their
+          own season, compare with other players in goal that season.
+
+      - name: claiming_num_actions
+        description: >
+          Number of claiming actions (crosses the keeper tries to catch, punch
+          or smother).
+
+      - name: claiming_goals_added
+        description: >
+          Goals added (g+) from claiming actions. Can be negative.
+
+      - name: claiming_goals_added_above_avg
+        description: >
+          claiming_goals_added compared with the average goalkeeper. 0 is
+          average.
+
+      - name: fielding_num_actions
+        description: >
+          Number of fielding actions: everything outside the other five types,
+          such as receiving passes, dribbling and fouls.
+
+      - name: fielding_goals_added
+        description: >
+          Goals added (g+) from fielding actions. Can be negative.
+
+      - name: fielding_goals_added_above_avg
+        description: >
+          fielding_goals_added compared with the average goalkeeper. 0 is
+          average.
+
+      - name: handling_num_actions
+        description: >
+          Number of handling actions (dealing with shots that reach the
+          keeper).
+
+      - name: handling_goals_added
+        description: >
+          Goals added (g+) from handling: holding shots or parrying them to
+          safety rather than giving up dangerous rebounds. Can be negative.
+
+      - name: handling_goals_added_above_avg
+        description: >
+          handling_goals_added compared with the average goalkeeper. 0 is
+          average.
+
+      - name: passing_num_actions
+        description: >
+          Number of the keeper's passes valued by the g+ model, including goal
+          kicks.
+
+      - name: passing_goals_added
+        description: >
+          Goals added (g+) from the keeper's passes. Can be negative.
+
+      - name: passing_goals_added_above_avg
+        description: >
+          passing_goals_added compared with the average goalkeeper. 0 is
+          average.
+
+      - name: shotstopping_num_actions
+        description: >
+          Number of shots counted by the g+ model. Can be lower than
+          shots_faced.
+
+      - name: shotstopping_goals_added
+        description: >
+          Goals added (g+) from shot-stopping. Can be negative. Post-shot xG
+          faced minus goals conceded, so it is goals_conceded_over_expected
+          with the sign flipped. Positive is good.
+
+      - name: shotstopping_goals_added_above_avg
+        description: >
+          shotstopping_goals_added compared with the average goalkeeper. 0 is
+          average.
+
+      - name: sweeping_num_actions
+        description: >
+          Number of sweeping actions (mainly tackles and clearances made with
+          the feet).
+
+      - name: sweeping_goals_added
+        description: >
+          Goals added (g+) from sweeping actions. Can be negative.
+
+      - name: sweeping_goals_added_above_avg
+        description: >
+          sweeping_goals_added compared with the average goalkeeper. 0 is
+          average.

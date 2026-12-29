@@ -24,7 +24,7 @@ models:
           - not_null
 
   - name: int_team_gplus_season
-    description: Flattened version of team plus. One row per team per season
+    description: Flattened version of team gplus. One row per team per season
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -33,6 +33,48 @@ models:
               - season
 
     columns:
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+
+  - name: int_player_gplus_season
+    description: Flattened version of player gplus. One row per player per team per season
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_player_id
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_player_id
+        data_tests:
+          - not_null
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+
+  - name: int_gk_gplus_season
+    description: Flattened version of goalkeeper gplus. One row per gk per team per season
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_player_id
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_player_id
+        data_tests:
+          - not_null
       - name: asa_team_id
         data_tests:
           - not_null
@@ -50,6 +92,48 @@ models:
               - season
 
     columns:
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+
+  - name: int_player_team_season
+    description: One row per player per team per season, goalkeepers included
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_player_id
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_player_id
+        data_tests:
+          - not_null
+      - name: asa_team_id
+        data_tests:
+          - not_null
+      - name: season
+        data_tests:
+          - not_null
+
+  - name: int_gk_team_season
+    description: One row per goalkeeper per team per season. Leaves out outfield players who filled in as keeper
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - asa_player_id
+              - asa_team_id
+              - season
+
+    columns:
+      - name: asa_player_id
+        data_tests:
+          - not_null
       - name: asa_team_id
         data_tests:
           - not_null
