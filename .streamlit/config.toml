@@ -1,0 +1,7 @@
+[server]
+# Only this computer can open the app. Without this, anyone on the same network
+# could use it, along with your Claude login or API keys.
+address = "localhost"
+
+[browser]
+gatherUsageStats = false

@@ -5,12 +5,16 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "the_big_green"
 version = "0.1.0"
-description = "Ingest open source soccer data into DuckDB"
+description = "NWSL data in DuckDB, modelled with dbt, and a chatbot to ask about it"
 requires-python = ">=3.12"
 dependencies = [
+    "claude-agent-sdk>=0.2.205",
     "dbt-duckdb>=1.12.0",
     "duckdb==2.0",
     "itscalledsoccer>=2.4.1",
+    "ollama>=0.6.5",
+    "openai>=3.76.1",
+    "streamlit>=1.69.0",
 ]
 
 [project.optional-dependencies]
@@ -19,7 +23,7 @@ dev = [
 ]
 
 [tool.setuptools]
-packages = ["ingestion"]
+packages = ["ingestion", "chatbot"]
 
 [tool.black]
 line-length = 88
@@ -29,5 +33,6 @@ target-version = ["py310"]
 dev = [
     "black==26.10.1",
     "sqlglot==30.41.0",
-    "sqlfluff-templater-dbt==4.6.1"
+    "sqlfluff-templater-dbt==4.6.1",
+    "pytest>=9.2.0",
 ]
