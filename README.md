@@ -44,6 +44,13 @@ OpenAI and Grok need an API key, which is separate from a ChatGPT or Grok
 subscription. The Claude login is for your own use: anyone else running the app
 needs their own login or key.
 
+Ask for a chart in plain words ("plot goals against xG for every team in 2025").
+It can draw bar, line, scatter and box and whisker charts, histograms and heatmaps. The SQL and data
+behind each answer and chart are under "How I got this".
+
+Chats are saved in `chats.db` in the repo root, on your computer only, and listed in
+the sidebar. Git ignores the file. Delete it to clear all chats.
+
 The chatbot learns the tables from the descriptions in
 `nwsl/models/marts/_marts.yaml`, through the dbt manifest. After changing them,
 run `uv run dbt build` from `nwsl/`.

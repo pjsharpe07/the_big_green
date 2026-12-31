@@ -5,10 +5,13 @@ The marts are copied into an in-memory DuckDB and the file is closed again, so:
   - the app doesn't hold a lock that blocks dbt, ingestion or DBeaver.
 """
 
+import datetime
+import math
 import os
 import threading
 from collections.abc import Iterable
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 
 import duckdb
@@ -56,6 +59,21 @@ def _format(value) -> str:
     return str(value)
 
 
+def _plain(value):
+    """Keep to types JSON has, so results can be charted and saved with a chat."""
+    if isinstance(value, Decimal):
+        value = float(value)
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, datetime.datetime):
+        return value.isoformat(sep=" ")
+    if isinstance(value, (list, tuple)):
+        return [_plain(v) for v in value]
+    return str(value)
+
+
 def database_path() -> Path:
     """The dbt project's database; NWSL_DUCKDB_PATH overrides it, as in dbt."""
     return Path(os.environ.get("NWSL_DUCKDB_PATH", DEFAULT_DB_PATH))
@@ -69,8 +87,8 @@ class Warehouse:
                 f"No database at {path}. Run the ingestion, then `uv run dbt build` "
                 "from nwsl/."
             )
-        self._con = duckdb.connect(":memory:")
-        self._con.execute("SET TimeZone = 'UTC'")
+        # As config, because cursors (used for queries) don't inherit a plain SET.
+        self._con = duckdb.connect(":memory:", config={"TimeZone": "UTC"})
         self._copy_marts(marts, path)
         # From here on, no files, network or extensions, and no way to undo that.
         self._con.execute("SET enable_external_access = false")
@@ -101,7 +119,7 @@ class Warehouse:
         finally:
             self._con.execute("DETACH source")
 
-    def query(self, sql: str) -> QueryResult:
+    def query(self, sql: str, max_rows: int = MAX_ROWS) -> QueryResult:
         """Run one SELECT statement, with a row cap and a time limit."""
         cursor = self._con.cursor()
         timer = threading.Timer(TIMEOUT_SECONDS, cursor.interrupt)
@@ -114,7 +132,7 @@ class Warehouse:
             timer.start()
             cursor.execute(statements[0])
             columns = [col[0] for col in cursor.description]
-            rows = cursor.fetchmany(MAX_ROWS + 1)
+            rows = cursor.fetchmany(max_rows + 1)
         except duckdb.InterruptException as e:
             raise QueryError(
                 f"Stopped after {TIMEOUT_SECONDS} seconds. Simplify the query."
@@ -124,4 +142,5 @@ class Warehouse:
         finally:
             timer.cancel()
             cursor.close()
-        return QueryResult(columns, rows[:MAX_ROWS], len(rows) > MAX_ROWS)
+        plain = [tuple(_plain(v) for v in row) for row in rows[:max_rows]]
+        return QueryResult(columns, plain, len(rows) > max_rows)

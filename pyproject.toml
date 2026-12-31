@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "NWSL data in DuckDB, modelled with dbt, and a chatbot to ask about it"
 requires-python = ">=3.12"
 dependencies = [
+    "altair>=6.4.0",
     "claude-agent-sdk>=0.2.205",
     "dbt-duckdb>=1.12.0",
     "duckdb==2.0",

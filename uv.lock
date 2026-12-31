@@ -2585,6 +2585,7 @@ name = "the-big-green"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "altair" },
     { name = "claude-agent-sdk" },
     { name = "dbt-duckdb" },
     { name = "duckdb" },
@@ -2609,6 +2610,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "altair", specifier = ">=6.4.0" },
     { name = "black", marker = "extra == 'dev'", specifier = ">=24.0" },
     { name = "claude-agent-sdk", specifier = ">=0.2.205" },
     { name = "dbt-duckdb", specifier = ">=1.12.0" },
