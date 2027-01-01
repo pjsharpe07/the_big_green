@@ -6,6 +6,9 @@ soccer_data.db
 *.duckdb
 *.duckdb.wal
 
+# --- saved chats: private, and can't be re-created ---
+chats.db*
+
 # --- python / uv ---
 .venv/
 __pycache__/
